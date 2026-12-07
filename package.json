@@ -1,0 +1,17 @@
+{
+  "name": "fatura-takip",
+  "version": "1.0.0",
+  "description": "Elektrik, Su ve Dogalgaz Sayac ve Tuketim Takip Uygulamasi",
+  "scripts": {
+    "build": "echo 'Web dosyalari hazir'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
