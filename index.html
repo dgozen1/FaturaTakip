@@ -22,11 +22,12 @@
     <button class="tab-btn active" data-tab="elektrik">⚡ Elektrik</button>
     <button class="tab-btn" data-tab="su">💧 Su</button>
     <button class="tab-btn" data-tab="dogalgaz">🔥 Doğalgaz</button>
+    <button class="tab-btn" data-tab="rapor">📈 Rapor</button>
     <button class="tab-btn" data-tab="ayarlar">⚙️ Tarifeler</button>
   </nav>
 
   <main class="container">
-    <!-- ÖZET KARTLARI -->
+    <!-- ÖZET KARTLARI (Sayaç Sekmeleri İçin) -->
     <section id="summarySection" class="summary-grid">
       <div class="card stat-card">
         <span class="stat-label">Son Dönem Tüketim</span>
@@ -62,7 +63,7 @@
 
         <div class="checkbox-row">
           <input type="checkbox" id="isReset" />
-          <label for="isReset">Sayaç sıfırlandı / yeni sayaç takıldı (Başlangıç endeksi olarak kaydet)</label>
+          <label for="isReset">Sayaç sıfırlandı / yeni sayaç takıldı (Başlangıç endeksi yap)</label>
         </div>
 
         <div id="livePreview" class="preview-box hidden"></div>
@@ -80,74 +81,106 @@
       <div id="historyList" class="history-list"></div>
     </section>
 
-    <!-- TARİFE VE BİRİM FİYAT AYARLARI -->
-    <section id="settingsSection" class="card hidden">
-      <h2>Birim Fiyat & Vergi Ayarları</h2>
-      <p class="helper-text">Hesaplamalar bu birim fiyatlar ve vergi oranları üzerinden otomatik yapılır.</p>
-      
-      <form id="settingsForm">
-        <div class="tariff-block">
-          <h3>⚡ Elektrik (TL / kWh)</h3>
-          <div class="form-row">
-            <div class="form-group">
-              <label>1. Kademe Fiyat (240 kWh'e kadar)</label>
-              <input type="number" id="elecTier1" step="0.0001" required />
-            </div>
-            <div class="form-group">
-              <label>2. Kademe Fiyat (240 kWh üstü)</label>
-              <input type="number" id="elecTier2" step="0.0001" required />
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Toplam Vergi & Fon Oranı (%)</label>
-            <input type="number" id="elecTax" step="0.1" required />
-          </div>
+    <!-- KAPSAMLI RAPOR SEKMESİ -->
+    <section id="reportSection" class="hidden">
+      <div class="card" style="margin-bottom: 14px;">
+        <div class="section-header">
+          <h2>📈 Kapsamlı Tüketim Analizi</h2>
+          <select id="reportTypeSelect" class="compact-select">
+            <option value="elektrik">⚡ Elektrik</option>
+            <option value="su">💧 Su</option>
+            <option value="dogalgaz">🔥 Doğalgaz</option>
+            <option value="tumu">📊 Tüm Faturalar (₺)</option>
+          </select>
         </div>
+        <div id="reportKpiGrid" class="kpi-grid"></div>
+      </div>
 
-        <div class="tariff-block">
-          <h3>💧 Su (TL / m³)</h3>
+      <div class="card" style="margin-bottom: 14px;">
+        <h2>📅 Aylık Tüketim & Tutar Dağılımı</h2>
+        <p class="helper-text">Dönem tüketimleri gün sayısına göre ilgili takvim aylarına orantılı dağıtılır.</p>
+        <div id="monthlyChartContainer" class="chart-box"></div>
+        <div id="monthlyTableContainer" class="table-responsive"></div>
+      </div>
+
+      <div class="card">
+        <h2>🔄 Okuma Dönemleri Trendi (Günlük Hız Değişimi)</h2>
+        <p class="helper-text">Ardışık okumalar arasındaki günlük ortalama tüketim ve maliyet değişimleri.</p>
+        <div id="periodTrendList" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- TARİH ARALIKLI TARİFE YÖNETİMİ -->
+    <section id="settingsSection" class="hidden">
+      <div class="card" style="margin-bottom: 14px;">
+        <h2>➕ Yeni Tarih Aralıklı Tarife Ekle</h2>
+        <p class="helper-text">Fiyat veya kademe değiştiğinde yeni bir tarih aralığı tanımlayın. Hesaplamalar okuma tarihlerinin denk geldiği aralıklara göre otomatik yapılır.</p>
+
+        <form id="tariffForm">
           <div class="form-row">
             <div class="form-group">
-              <label>1. Kademe Fiyat (15 m³'e kadar)</label>
-              <input type="number" id="waterTier1" step="0.0001" required />
+              <label>Kaynak Türü</label>
+              <select id="tType" required>
+                <option value="elektrik">⚡ Elektrik (kWh)</option>
+                <option value="su">💧 Su (m³)</option>
+                <option value="dogalgaz">🔥 Doğalgaz (m³)</option>
+              </select>
             </div>
             <div class="form-group">
-              <label>2. Kademe Fiyat (15 m³ üstü)</label>
-              <input type="number" id="waterTier2" step="0.0001" required />
+              <label>Kademe Hesaplama Tipi</label>
+              <select id="tProrate" required>
+                <option value="daily">Günlük Orantılı (30 gün bazlı)</option>
+                <option value="fixed">Dönem İçi Sabit Limit</option>
+              </select>
             </div>
           </div>
+
           <div class="form-row">
             <div class="form-group">
-              <label>Atık Su & ÇTV (TL / m³)</label>
-              <input type="number" id="waterWaste" step="0.01" required />
+              <label>Başlangıç Tarihi</label>
+              <input type="date" id="tStart" required />
             </div>
             <div class="form-group">
-              <label>KDV Oranı (%)</label>
-              <input type="number" id="waterTax" step="0.1" required />
+              <label>Bitiş Tarihi</label>
+              <input type="date" id="tEnd" required />
             </div>
           </div>
+
+          <!-- ESNEK KADEMELER -->
+          <div class="tier-builder">
+            <div class="section-header">
+              <label style="font-weight: 600; color: var(--text);">Kademe Aralıkları ve Birim Fiyatlar</label>
+              <button type="button" id="btnAddTier" class="btn-small">+ Kademe Ekle</button>
+            </div>
+            <div id="tierRowsContainer"></div>
+          </div>
+
+          <div class="form-row" style="margin-top: 10px;">
+            <div class="form-group" id="extraFieldGroup">
+              <label id="extraFieldLabel">Ek Bedel / ÇTV (TL / birim)</label>
+              <input type="number" id="tExtra" step="0.0001" value="0" required />
+            </div>
+            <div class="form-group">
+              <label>Vergi / KDV Oranı (%)</label>
+              <input type="number" id="tTax" step="0.1" value="20" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary">Tarife Dönemini Kaydet</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>📋 Kayıtlı Tarife Dönemleri</h2>
+          <select id="filterTariffType" class="compact-select">
+            <option value="elektrik">⚡ Elektrik</option>
+            <option value="su">💧 Su</option>
+            <option value="dogalgaz">🔥 Doğalgaz</option>
+          </select>
         </div>
-
-        <div class="tariff-block">
-          <h3>🔥 Doğalgaz (TL / m³)</h3>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Birim Fiyat (TL / m³)</label>
-              <input type="number" id="gasPrice" step="0.0001" required />
-            </div>
-            <div class="form-group">
-              <label>Düzeltme Katsayısı (K)</label>
-              <input type="number" id="gasFactor" step="0.0001" required />
-            </div>
-          </div>
-          <div class="form-group">
-            <label>KDV Oranı (%)</label>
-            <input type="number" id="gasTax" step="0.1" required />
-          </div>
-        </div>
-
-        <button type="submit" class="btn-primary">Tarifeleri Kaydet</button>
-      </form>
+        <div id="tariffListContainer" class="history-list"></div>
+      </div>
     </section>
   </main>
 
