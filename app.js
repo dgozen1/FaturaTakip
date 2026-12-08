@@ -162,23 +162,49 @@ function calculatePeriodCost(type, prevDateStr, currDateStr, totalConsumption) {
 
     let baseCost = 0;
     const tierDetails = [];
-
     const sortedTiers = [...tariff.tiers].sort((a, b) => a.min - b.min);
-    sortedTiers.forEach((tier, idx) => {
-      const scaledMin = tier.min * scale;
-      const scaledMax = tier.max !== null ? tier.max * scale : Infinity;
 
-      if (effectiveConsumption > scaledMin) {
-        const taxableUnits = Math.min(effectiveConsumption, scaledMax) - scaledMin;
-        if (taxableUnits > 0) {
-          const tierCost = taxableUnits * tier.price;
-          baseCost += tierCost;
-          tierDetails.push(
-            `${idx + 1}.Kademe: ${taxableUnits.toFixed(2)}×${tier.price}₺`
-          );
+    if (type === "dogalgaz") {
+      // Doğalgaz: Kademe aşıldığında TÜM tüketim geçerli üst kademe fiyatından hesaplanır
+      let activeTier = sortedTiers[0];
+      let activeTierIndex = 0;
+
+      sortedTiers.forEach((tier, idx) => {
+        const scaledMin = tier.min * scale;
+        const scaledMax = tier.max !== null ? tier.max * scale : Infinity;
+        if (effectiveConsumption > scaledMin && effectiveConsumption <= scaledMax) {
+          activeTier = tier;
+          activeTierIndex = idx;
+        } else if (effectiveConsumption > scaledMax && idx === sortedTiers.length - 1) {
+          activeTier = tier;
+          activeTierIndex = idx;
         }
+      });
+
+      if (activeTier && effectiveConsumption > 0) {
+        baseCost = effectiveConsumption * activeTier.price;
+        tierDetails.push(
+          `Üst Kademe (${activeTierIndex + 1}.Kademe - Tüm Tüketim): ${effectiveConsumption.toFixed(2)}×${activeTier.price}₺`
+        );
       }
-    });
+    } else {
+      // Elektrik ve Su: Dilimli kademe hesaplama
+      sortedTiers.forEach((tier, idx) => {
+        const scaledMin = tier.min * scale;
+        const scaledMax = tier.max !== null ? tier.max * scale : Infinity;
+
+        if (effectiveConsumption > scaledMin) {
+          const taxableUnits = Math.min(effectiveConsumption, scaledMax) - scaledMin;
+          if (taxableUnits > 0) {
+            const tierCost = taxableUnits * tier.price;
+            baseCost += tierCost;
+            tierDetails.push(
+              `${idx + 1}.Kademe: ${taxableUnits.toFixed(2)}×${tier.price}₺`
+            );
+          }
+        }
+      });
+    }
 
     // Su için atık su / ÇTV ekle
     if (type === "su" && tariff.extra > 0) {
@@ -416,7 +442,6 @@ function renderReports() {
   const typesToAnalyze = selected === "tumu" ? ["elektrik", "su", "dogalgaz"] : [selected];
   const unitLabel = selected === "tumu" ? "₺" : META[selected].unit;
 
-  // Dönem verilerini topla ve aylara dağıt
   const monthlyMap = {}; // "YYYY-MM" -> { usage, cost, days }
   let totalCostAll = 0;
   let totalUsageAll = 0;
@@ -449,7 +474,6 @@ function renderReports() {
 
   const months = Object.keys(monthlyMap).sort();
 
-  // KPI Kartları
   const avgDailyCost = months.length > 0
     ? totalCostAll / months.reduce((acc, m) => acc + monthlyMap[m].days / (selected === "tumu" ? 3 : 1), 0)
     : 0;
@@ -501,7 +525,6 @@ function renderReports() {
     </div>
   `;
 
-  // Aylık Grafik ve Tablo
   if (months.length === 0) {
     chartContainer.innerHTML = `<p class="helper-text">Rapor oluşturmak için en az 2 sayaç okuması girilmelidir.</p>`;
     tableContainer.innerHTML = "";
@@ -572,7 +595,6 @@ function renderReports() {
   tableHtml += `</tbody></table>`;
   tableContainer.innerHTML = tableHtml;
 
-  // Dönemler Arası Trend Listesi
   const sortedPeriods = [...allPeriods].sort((a, b) => b.date.localeCompare(a.date));
   trendList.innerHTML = sortedPeriods
     .map((p) => {
