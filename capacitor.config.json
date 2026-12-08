@@ -1,7 +1,7 @@
 {
   "appId": "com.deniz.faturatakip",
   "appName": "Sayaç & Fatura Takip",
-  "webDir": "www",
+  "webDir": ".",
   "server": {
     "androidScheme": "https"
   }
