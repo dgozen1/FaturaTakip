@@ -24,6 +24,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Web Dosyalarini Hazirla
+        run: |
+          mkdir -p www
+          cp index.html style.css app.js www/
+          sed -i 's/"webDir": "\."/"webDir": "www"/g' capacitor.config.json
+
       - name: Bagimliliklari Yukle ve Android Projesini Olustur
         run: |
           npm install
